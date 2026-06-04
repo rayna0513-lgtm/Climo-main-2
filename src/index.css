@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+:root {
+  --color-text-primary:#3F3F3F; /*기본 글자*/
+  --color-text-about:#787878;  /*헤더 About 글자*/
+  --color-text-point:#5db2f8;  /*About 안의 포인트 글자*/
+  --color-bg:#F0FBFF;  /*카드 배경*/
+  --color-bgs:#C5F0FF; /*모서리 둥근 사각형 배경*/
+  --color-body:#FFFF;  /*전체 배경*/
+  --color-temp:#ff3434; /*온도 색*/
+  --color-humi:#3c69fd; /*습도 색*/
+  --color-button:#2268ff;  /*저장하기 버튼*/
+  --color-calbg:#c6f0ff;  /*캘린더 일 박스 배경*/
+}
+
+/* ==================== 🌙 [추가] 다크 모드 컬러 틀 ==================== */
+:root[class~="dark"] {
+  --color-text-primary:#E3E3E3;
+  --color-text-about:#7E7E7E;
+  --color-text-point:#cfdff8;
+  --color-bg:#898989;
+  --color-bgs:#525252;
+  --color-body:#2C2C2C;
+  --color-temp:#ffabab;
+  --color-humi:#b8d7ff;
+  --color-button:#202020;
+  --color-calbg:#e4e4e4;
+}
+
+@layer base {
+  * {
+    font-family: "Jockey One", sans-serif;
+  }
+  body {
+    color : var(--color-text-primary) ;
+    background-color: var(--color-body);
+    transition: background-color 0.3s ease; /* 부드럽게 바뀌는 효과 */
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.5s ease-out forwards;
+}

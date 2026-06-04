@@ -1,0 +1,280 @@
+import React, { useState, useEffect } from "react";
+import logoImg from "../assets/logo.png";
+import settingImg from "../assets/setting.png";
+
+function Header() {
+  const [isHovered, setIsHovered] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // ==================== 다크모드 전역 상태 제어 메커니즘 ====================
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    if (typeof window !== "undefined") {
+      return document.documentElement.classList.contains("dark");
+    }
+    return false;
+  });
+
+  // 다크모드 토글 상태 돔(DOM) 동기화 트리거
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add("dark");
+    } else {
+      document.documentElement.classList.remove("dark");
+    }
+  }, [isDarkMode]);
+  // =========================================================================
+
+  const [config, setConfig] = useState({
+    temp_warn: 27,
+    temp_alert: 30,
+    humi_warn: 60,
+    humi_alert: 70,
+  });
+
+  useEffect(() => {
+    if (isModalOpen) {
+      fetch("/api/config")
+        .then((res) => res.json())
+        .then((data) => setConfig(data))
+        .catch((err) => console.error("설정 파일 로드 실패:", err));
+    }
+  }, [isModalOpen]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setConfig((prev) => ({
+      ...prev,
+      [name]: Number(value),
+    }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (config.temp_warn >= config.temp_alert) {
+      alert("온도 주의 기준값은 경고 기준값보다 작아야 합니다.");
+      return;
+    }
+    if (config.humi_warn >= config.humi_alert) {
+      alert("습도 주의 기준값은 경고 기준값보다 작아야 합니다.");
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(config),
+      });
+
+      if (response.ok) {
+        alert("임계치 설정이 성공적으로 저장되었습니다.");
+        setIsModalOpen(false);
+      } else {
+        alert("서버 저장 중 오류가 발생했습니다.");
+      }
+    } catch (err) {
+      console.error("설정 저장 실패:", err);
+    }
+  };
+
+  return (
+    /* 💡 전체 배경색 매핑: body 변수 사용 */
+    <div className="flex justify-between items-center px-[40px] py-[20px] relative z-[100] bg-[var(--color-body)] transition-colors duration-300">
+
+      {/* 로고 영역 */}
+      <div className="flex items-center gap-1">
+        <img
+          src={logoImg}
+          alt="Climo Logo"
+          className={`h-[40px] w-auto object-contain transition-all duration-300 ${isDarkMode ? "brightness-0 invert" : ""
+            }`}
+        />
+        {/* 💡 기본 텍스트 색상 매핑: text-primary 사용 */}
+        <div className="text-[32px] tracking-tight" style={{ color: "var(--color-text-primary)" }}>
+          Climo
+        </div>
+      </div>
+
+      {/* 우측 네비게이션 요소 (다크모드 토글, About, 세팅 아이콘) */}
+      <div className="flex items-center gap-6">
+
+        {/* 다크모드 토글 버튼 (배경 꾸밈용 변수 bgs와 글자색 primary 연동) */}
+        <button
+          onClick={() => setIsDarkMode(!isDarkMode)}
+          className="flex items-center gap-1 px-3 py-1.5 rounded-2xl transition-all duration-200 text-lg cursor-pointer focus:outline-none shadow-sm"
+          style={{
+            backgroundColor: "var(--color-bgs)",
+            color: "var(--color-text-primary)"
+          }}
+          title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+        >
+          <span>{isDarkMode ? "🌙" : "☀️"}</span>
+          <span className="text-xs font-bold tracking-wider uppercase hidden sm:inline">
+            {isDarkMode ? "Dark" : "Light"}
+          </span>
+        </button>
+
+        {/* About 섹션 */}
+        <div
+          className="relative"
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+        >
+          {/* 💡 About 텍스트 전용 색상 매핑: text-about 사용 */}
+          <div
+            className="text-[32px] cursor-help opacity-90 hover:opacity-100 transition-all"
+            style={{ color: "var(--color-text-about)" }}
+          >
+            About
+          </div>
+
+          {/* About 설명 카드 호버 레이아웃 (💡 카드 배경색: bg 변수 사용, 글자색: primary 변수 사용) */}
+          {isHovered && (
+            <div
+              className="absolute top-0 right-[110%] w-[200px] h-[300px] border shadow-2xl rounded-2xl p-6 z-[110] animate-in fade-in slide-in-from-right-5 duration-200 flex flex-col"
+              style={{
+                backgroundColor: "var(--color-bg)",
+                borderColor: "var(--color-bgs)",
+                color: "var(--color-text-primary)"
+              }}
+            >
+              <div className="flex-grow">
+                <h4 className="text-lg mb-2" style={{ color: "var(--color-text-point)" }}>Service</h4>
+                <p className="text-[13px] leading-relaxed opacity-90">
+                  Climo는 라즈베리파이를 통해 실시간으로 환경 정보를 알려드리고 있습니다!
+                </p>
+              </div>
+
+              <div className="h-[1px] my-4 opacity-30" style={{ backgroundColor: "var(--color-text-primary)" }}></div>
+
+              <div>
+                <h4 className="text-[11px] font-bold uppercase mb-3 tracking-wider opacity-60">
+                  TEAM Members
+                </h4>
+                <ul className="text-[12px] space-y-2">
+                  <li className="flex justify-between">
+                    <span className="font-semibold">이지원</span>
+                    <span className="font-medium text-[11px]" style={{ color: "var(--color-text-point)" }}>Lead & DB</span>
+                  </li>
+                  <li className="flex justify-between">
+                    <span className="font-semibold">김나영</span>
+                    <span className="opacity-70 text-[11px]">IoT Sensor</span>
+                  </li>
+                  <li className="flex justify-between">
+                    <span className="font-semibold">김민경</span>
+                    <span className="opacity-70 text-[11px]">Frontend</span>
+                  </li>
+                  <li className="flex justify-between">
+                    <span className="font-semibold">김홍준</span>
+                    <span className="opacity-70 text-[11px]">Flask Server</span>
+                  </li>
+                </ul>
+              </div>
+              {/* 말꼬리 사각형 배경 연동 */}
+              <div
+                className="absolute right-[-6px] top-4 w-3 h-3 rotate-45 border-t border-r"
+                style={{ backgroundColor: "var(--color-bg)", borderColor: "var(--color-bgs)" }}
+              ></div>
+            </div>
+          )}
+        </div>
+
+        {/* 세팅 버튼 아이콘 (다크모드 시 아이콘 반전) */}
+        <button
+          onClick={() => setIsModalOpen(true)}
+          className={`opacity-80 hover:opacity-100 transition-opacity focus:outline-none cursor-pointer ${isDarkMode ? "invert" : ""}`}
+        >
+          <img
+            src={settingImg}
+            alt="Settings"
+            className="h-[40px] w-auto object-contain"
+          />
+        </button>
+      </div>
+
+      {/* 설정 변경 모달 다이얼로그 (💡 모달 본체 배경: bg 변수 사용) */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-[200]">
+          <div
+            className="rounded-3xl p-8 w-[360px] shadow-2xl animate-in fade-in zoom-in-95 duration-150 border"
+            style={{
+              backgroundColor: "var(--color-body)",
+              borderColor: "var(--color-body)",
+              color: "var(--color-text-primary)"
+            }}
+          >
+            <h3 className="text-xl mb-6 flex items-center gap-2">
+              ⚙️Setting
+            </h3>
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {/* 온도 파트 */}
+              <div className="space-y-2">
+                <label className="text-base text-[var(--color-temp)] block">🌡️temperature (°C)</label>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <span className="text-[13px] opacity-60 block mb-1">주의 수치</span>
+                    <input
+                      type="number" name="temp_warn" value={config.temp_warn} onChange={handleChange}
+                      className="w-full border rounded-xl px-3 py-2 text-sm text-center focus:outline-none focus:border-blue-500"
+                      style={{ backgroundColor: "var(--color-bg)", borderColor: "var(--color-bgs)" }}
+                    />
+                  </div>
+                  <div>
+                    <span className="text-[13px] opacity-60 block mb-1">경고 수치</span>
+                    <input
+                      type="number" name="temp_alert" value={config.temp_alert} onChange={handleChange}
+                      className="w-full border rounded-xl px-3 py-2 text-sm text-center focus:outline-none focus:border-blue-500 "
+                      style={{ backgroundColor: "var(--color-bg)", borderColor: "var(--color-bgs)" }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 습도 파트 */}
+              <div className="space-y-2">
+                <label className="text-base text-[var(--color-humi)] block">💧humidity (%)</label>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <span className="text-[13px] opacity-60 block mb-1">주의 수치</span>
+                    <input
+                      type="number" name="humi_warn" value={config.humi_warn} onChange={handleChange}
+                      className="w-full border rounded-xl px-3 py-2 text-sm text-center focus:outline-none focus:border-emerald-500 "
+                      style={{ backgroundColor: "var(--color-bg)", borderColor: "var(--color-bgs)" }}
+                    />
+                  </div>
+                  <div>
+                    <span className="text-[13px] opacity-60 block mb-1">경고 수치</span>
+                    <input
+                      type="number" name="humi_alert" value={config.humi_alert} onChange={handleChange}
+                      className="w-full border rounded-xl px-3 py-2 text-sm text-center focus:outline-none focus:border-emerald-500 "
+                      style={{ backgroundColor: "var(--color-bg)", borderColor: "var(--color-bgs)" }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 하단 제어 인터페이스 버튼 */}
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="button" onClick={() => setIsModalOpen(false)}
+                  className="flex-1 opacity-80 hover:opacity-100 font-medium py-2.5 rounded-xl text-sm transition-all border"
+                  style={{ backgroundColor: "var(--color-bgs)", borderColor: "var(--color-bgs)", color: "var(--color-text-primary)" }}
+                >
+                  취소
+                </button>
+                <button
+                  type="submit" className="flex-1 text-white font-medium py-2.5 rounded-xl text-sm transition-all duration-200 shadow-lg bg-[var(--color-button)] hover:brightness-110 shadow-[var(--color-humi)]/20"
+                >
+                  저장하기
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default Header;
